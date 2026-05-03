@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: speedymall
+      POSTGRES_USER: speedyuser
+      POSTGRES_PASSWORD: speedypass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - speedy-network
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://speedyuser:speedypass@postgres:5432/speedymall
+      JWT_SECRET: your-jwt-secret-key-change-this
+      ADMIN_JWT_SECRET: your-admin-secret-key-change-this
+      PORT: 3001
+      SITE_URL: https://speedy-mallss.com
+      USDT_WALLET_ADDRESS: your-trc20-wallet-address
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+    networks:
+      - speedy-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - speedy-network
+
+  admin:
+    build: ./admin-panel
+    ports:
+      - "3002:80"
+    depends_on:
+      - backend
+    networks:
+      - speedy-network
+
+volumes:
+  postgres_data:
+
+networks:
+  speedy-network:
+    driver: bridge
